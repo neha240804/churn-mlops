@@ -183,7 +183,7 @@ if st.button("🚀 Predict Churn"):
             st.success("🟢 Customer is likely to stay")
 
         st.metric(
-            "Probability",
+            "Churn Probability",
             f"{probability*100:.2f}%"
         )
 

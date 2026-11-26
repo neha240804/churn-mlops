@@ -23,7 +23,7 @@ Predicts whether a telecom customer is likely to churn, from raw data to a deplo
         │
         ▼
  train.py ─────────── 4 models + GridSearchCV, all runs logged to MLflow
-        │             best model by ROC-AUC ──► model.pkl
+        │             best by CV ROC-AUC, F1-tuned threshold ──► model.pkl
         ▼
  api/ (FastAPI) ───── /predict with Pydantic validation, Dockerized, deployed on Render
         │
@@ -38,14 +38,27 @@ Predicts whether a telecom customer is likely to churn, from raw data to a deplo
 
 Dataset: [IBM Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn), 7,043 customers, 19 features, stratified 80/20 split.
 
-| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
-|---|---|---|---|---|---|
-| Logistic Regression (balanced) | 0.806 | 0.657 | 0.783 | 0.614 | 0.841 |
-| Random Forest (tuned) | 0.800 | 0.690 | 0.516 | 0.578 | 0.839 |
-| Gradient Boosting | 0.806 | 0.674 | 0.524 | 0.589 | 0.843 |
-| **XGBoost (tuned)** | **0.809** | 0.679 | 0.532 | 0.597 | **0.845** |
+Models are tuned and compared with 5-fold stratified cross-validation on the training set only. The best model (by CV ROC-AUC) is then scored once on the held-out test set. Its decision threshold is tuned on out-of-fold predictions to maximise F1 for the churn class. The default threshold of 0.5 misses about half of the customers who churn.
 
-*Values from MLflow runs; re-run `python pipeline.py` and check `mlflow ui` for the latest numbers.*
+| Model | Threshold | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|---|
+| Logistic Regression (balanced) | 0.57 | 0.764 | 0.540 | 0.735 | 0.623 | 0.846 |
+| Random Forest (tuned) | 0.34 | 0.774 | 0.555 | 0.743 | 0.635 | 0.843 |
+| Gradient Boosting | 0.32 | 0.773 | 0.553 | **0.751** | 0.637 | 0.842 |
+| **XGBoost (tuned, deployed)** | 0.34 | **0.781** | **0.568** | 0.735 | **0.641** | **0.847** |
+
+**Impact of threshold tuning + feature engineering on the deployed XGBoost model** (same test set):
+
+| | Before (0.5 threshold) | After (tuned threshold) |
+|---|---|---|
+| Recall (churners caught) | 0.532 | **0.735** (+38%) |
+| F1 | 0.597 | **0.641** |
+| ROC-AUC | 0.845 | **0.847** |
+| Accuracy | 0.809 | 0.781 |
+
+Accuracy drops slightly because the model now flags more customers as at-risk. That is the intended trade-off for churn, where missing a churner usually costs more than a false alarm. Engineered features: number of subscribed services, average monthly spend, its gap from the current charge, and a new-customer flag.
+
+*From a single run of `python pipeline.py` (random_state=42). The threshold and metrics are saved to `data/artifacts/model_meta.json`. Run `mlflow ui` to browse all runs.*
 
 ## Quickstart
 
@@ -78,7 +91,7 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -
   "StreamingMovies": "No", "Contract": "Month-to-month", "PaperlessBilling": "Yes",
   "PaymentMethod": "Electronic check", "MonthlyCharges": 70.35, "TotalCharges": 70.35
 }'
-# → {"prediction": "Yes" | "No", "probability": <confidence of that prediction>}
+# → {"prediction": "Yes" | "No", "probability": <churn probability>, "threshold": 0.3446}
 ```
 
 ### Run the UI

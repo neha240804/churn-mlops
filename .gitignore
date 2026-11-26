@@ -12,6 +12,7 @@ mlruns/
 data/artifacts/*
 !data/artifacts/model.pkl
 !data/artifacts/preprocessor.pkl
+!data/artifacts/model_meta.json
 
 # Environment variables
 .env

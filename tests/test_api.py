@@ -45,6 +45,11 @@ def test_predict_valid_customer():
     body = response.json()
     assert body["prediction"] in {"Yes", "No"}
     assert 0.0 <= body["probability"] <= 1.0
+    assert 0.0 < body["threshold"] < 1.0
+
+    # Prediction must agree with the churn probability and threshold
+    expected = "Yes" if body["probability"] >= body["threshold"] else "No"
+    assert body["prediction"] == expected
 
 
 def test_predict_missing_field_rejected():

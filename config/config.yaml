@@ -5,6 +5,7 @@ artifacts:
   processed_data_path: data/processed/
   model_path: data/artifacts/model.pkl
   preprocessor_path: data/artifacts/preprocessor.pkl
+  metadata_path: data/artifacts/model_meta.json
 
 training:
   test_size: 0.2

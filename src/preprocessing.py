@@ -5,10 +5,15 @@ from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import (
+    FunctionTransformer,
+    OneHotEncoder,
+    StandardScaler,
+)
 
 from src.config import load_config
 from src.data_ingestion import get_data
+from src.features import NUMERIC_FEATURES, add_features
 
 
 def preprocess_data():
@@ -35,12 +40,7 @@ def preprocess_data():
         "Yes": 1
     })
 
-    numeric_features = [
-        "SeniorCitizen",
-        "tenure",
-        "MonthlyCharges",
-        "TotalCharges"
-    ]
+    numeric_features = NUMERIC_FEATURES
 
     categorical_features = [
         col
@@ -62,10 +62,19 @@ def preprocess_data():
         ]
     )
 
-    preprocessor = ColumnTransformer(
+    column_transformer = ColumnTransformer(
         [
             ("num", numeric_pipeline, numeric_features),
             ("cat", categorical_pipeline, categorical_features),
+        ]
+    )
+
+    # Feature engineering is part of the saved preprocessor, so the API
+    # only needs the raw customer fields.
+    preprocessor = Pipeline(
+        [
+            ("features", FunctionTransformer(add_features)),
+            ("columns", column_transformer),
         ]
     )
 
