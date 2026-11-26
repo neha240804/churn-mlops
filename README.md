@@ -60,6 +60,15 @@ Accuracy drops slightly because the model now flags more customers as at-risk. T
 
 *From a single run of `python pipeline.py` (random_state=42). The threshold and metrics are saved to `data/artifacts/model_meta.json`. Run `mlflow ui` to browse all runs.*
 
+## API Latency
+
+| Environment | Requests | p50 | p95 |
+|---|---|---|---|
+| Local (uvicorn, model + API only) | 3 runs × 200 | 7.5–7.8 ms | **8.4–9.0 ms** |
+| Render free tier (end-to-end, incl. network) | 100 | 284 ms | 340 ms |
+
+Sequential requests after a 10-request warm-up, measured with `scripts/latency_test.py`. The Render figure is dominated by network round-trip and free-tier hosting, not inference.
+
 ## Quickstart
 
 ```bash
