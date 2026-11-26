@@ -4,6 +4,12 @@ Predicts whether a telecom customer is likely to churn, from raw data to a deplo
 
 **Stack:** Python · scikit-learn · XGBoost · MLflow · DVC · FastAPI · Pydantic · Docker · GitHub Actions · Evidently AI · Streamlit · Render
 
+## Live Demo
+
+- **Streamlit app:** https://churn-mlops-e7t2pa9qxg7i7224uuinbb.streamlit.app/
+- **FastAPI backend (Render):** https://churn-mlops-7tul.onrender.com
+- **Swagger API docs:** https://churn-mlops-7tul.onrender.com/docs
+
 ## Architecture
 
 ```
