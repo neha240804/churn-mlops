@@ -73,7 +73,8 @@ def train_models():
     }
 
     best_model = None
-    best_f1 = 0
+    best_model_name = None
+    best_roc_auc = 0.0
 
     mlflow.set_experiment("Customer Churn Prediction")
 
@@ -134,7 +135,7 @@ def train_models():
                 mlflow.sklearn.log_model(
                     sk_model=model,
                     name="model"
-    )
+                )
 
             print("=" * 50)
             print(model_name)
@@ -145,17 +146,23 @@ def train_models():
             print(f"F1 Score : {f1:.4f}")
             print(f"ROC-AUC  : {roc_auc:.4f}")
             
-            best_roc_auc = 0
             if roc_auc > best_roc_auc:
                 best_roc_auc = roc_auc
                 best_model = model
+                best_model_name = model_name
 
     joblib.dump(
         best_model,
         config["artifacts"]["model_path"],
     )
 
-    logger.info("Best model saved successfully.")
+    logger.info(
+        f"Best model saved successfully: {best_model_name} "
+        f"(ROC-AUC={best_roc_auc:.4f})"
+    )
+    print(f"\nBest model: {best_model_name} (ROC-AUC={best_roc_auc:.4f})")
+
+    return best_model_name, best_roc_auc
 
 
 if __name__ == "__main__":

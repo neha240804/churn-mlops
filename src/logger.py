@@ -8,8 +8,11 @@ log_dir.mkdir(exist_ok=True)
 log_file = log_dir / "app.log"
 
 logging.basicConfig(
-    filename=log_file,
     level=logging.INFO,
+    handlers=[
+        logging.FileHandler(log_file),
+        logging.StreamHandler(),  # also print to stdout (e.g. Render logs)
+    ],
     format="%(asctime)s | %(levelname)s | %(message)s"
 )
 

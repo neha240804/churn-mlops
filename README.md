@@ -1,300 +1,106 @@
-# 🚀 Customer Churn Prediction - End-to-End MLOps Pipeline
+# Customer Churn Prediction — End-to-End MLOps
 
-[![Python](https://img.shields.io/badge/Python-3.10-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
-[![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-FF4B4B.svg)](https://streamlit.io/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED.svg)](https://www.docker.com/)
-[![MLflow](https://img.shields.io/badge/MLflow-Tracking-blue.svg)](https://mlflow.org/)
-[![DVC](https://img.shields.io/badge/DVC-Data%20Versioning-orange.svg)](https://dvc.org/)
-[![GitHub Actions](https://img.shields.io/badge/CI-GitHub%20Actions-success.svg)](https://github.com/features/actions)
-[![Render](https://img.shields.io/badge/Backend-Render-46E3B7.svg)](https://render.com/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)]()
+Predicts whether a telecom customer is likely to churn, from raw data to a deployed, monitored API.
 
-An end-to-end **MLOps project** that predicts customer churn using Machine Learning and modern MLOps practices. The project includes data preprocessing, model training, experiment tracking, REST API development, CI/CD, Docker containerization, data versioning, monitoring, and cloud deployment.
+**Stack:** Python · scikit-learn · XGBoost · MLflow · DVC · FastAPI · Pydantic · Docker · GitHub Actions · Evidently AI · Streamlit · Render
 
----
+## Architecture
 
-## 🌐 Live Demo
+```
+ Raw CSV (DVC-tracked)
+        │
+        ▼
+ data_ingestion.py ── schema + data-quality validation
+        │
+        ▼
+ preprocessing.py ─── ColumnTransformer (impute → scale / one-hot) ──► preprocessor.pkl
+        │
+        ▼
+ train.py ─────────── 4 models + GridSearchCV, all runs logged to MLflow
+        │             best model by ROC-AUC ──► model.pkl
+        ▼
+ api/ (FastAPI) ───── /predict with Pydantic validation, Dockerized, deployed on Render
+        │
+        ▼
+ streamlit_app.py ─── web UI that calls the deployed API
 
-### 🖥️ Streamlit Application
-🔗 https://churn-mlops-e7t2pa9qxg7i7224uuinbb.streamlit.app/
-
-### ⚡ FastAPI Backend
-🔗 https://churn-mlops-7tul.onrender.com
-
-### 📖 Swagger API Documentation
-🔗 https://churn-mlops-7tul.onrender.com/docs
-
----
-
-# 📌 Problem Statement
-
-Customer churn is one of the biggest challenges faced by subscription-based businesses. Losing existing customers is significantly more expensive than acquiring new ones.
-
-This project predicts whether a telecom customer is likely to churn based on customer demographics, account information, and subscribed services, enabling businesses to take proactive retention actions.
-
----
-
-# ⭐ Features
-
-- End-to-End MLOps Pipeline
-- Automated Data Preprocessing
-- Multiple Machine Learning Models
-- Hyperparameter Tuning using GridSearchCV
-- MLflow Experiment Tracking
-- FastAPI REST API
-- Streamlit Interactive Web Application
-- Docker Containerization
-- DVC Data Versioning
-- GitHub Actions CI Pipeline
-- Evidently AI Data Drift Monitoring
-- Cloud Deployment on Render & Streamlit Community Cloud
-
----
-
-# 🏗️ System Architecture
-
-```text
-                     User
-                       │
-                       ▼
-         Streamlit Web Application
-                       │
-                 REST API Request
-                       │
-                       ▼
-              FastAPI Backend
-                       │
-        Load Trained XGBoost Model
-                       │
-                       ▼
-              Customer Prediction
-                       │
-                       ▼
-             Prediction Response
+ monitoring/drift_monitor.py ── Evidently data-drift report (HTML)
+ .github/workflows ──────────── CI: install + pytest on every push / PR to main
 ```
 
----
+## Results
 
-# 🛠️ Tech Stack
+Dataset: [IBM Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn), 7,043 customers, 19 features, stratified 80/20 split.
 
-## Programming
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Logistic Regression (balanced) | 0.806 | 0.657 | 0.783 | 0.614 | 0.841 |
+| Random Forest (tuned) | 0.800 | 0.690 | 0.516 | 0.578 | 0.839 |
+| Gradient Boosting | 0.806 | 0.674 | 0.524 | 0.589 | 0.843 |
+| **XGBoost (tuned)** | **0.809** | 0.679 | 0.532 | 0.597 | **0.845** |
 
-- Python
+*Values from MLflow runs; re-run `python pipeline.py` and check `mlflow ui` for the latest numbers.*
 
-## Machine Learning
+## Quickstart
 
-- Scikit-learn
-- XGBoost
-- Pandas
-- NumPy
+```bash
+python -m venv .venv && .venv\Scripts\activate      # Windows
+pip install -r requirements.txt
+dvc pull                                            # fetch the raw dataset
 
-## MLOps
-
-- MLflow
-- FastAPI
-- Docker
-- DVC
-- GitHub Actions
-- Evidently AI
-
-## Deployment
-
-- Render
-- Streamlit Community Cloud
-
----
-
-# 📂 Project Structure
-
-```text
-churn-mlops/
-
-├── api/
-│   ├── main.py
-│   ├── predictor.py
-│   └── schemas.py
-│
-├── config/
-│
-├── data/
-│
-├── monitoring/
-│
-├── src/
-│   ├── config.py
-│   ├── data_ingestion.py
-│   ├── preprocessing.py
-│   ├── train.py
-│   ├── utils.py
-│   ├── logger.py
-│   └── exceptions.py
-│
-├── tests/
-│
-├── streamlit_app.py
-├── Dockerfile
-├── pipeline.py
-├── requirements.txt
-└── README.md
+python pipeline.py            # train + save best model
+python pipeline.py --drift    # also build monitoring/drift_report.html
+mlflow ui                     # browse experiments at http://127.0.0.1:5000
 ```
 
----
+### Run the API
 
-# ⚙️ Workflow
-
-```text
-Dataset
-   │
-   ▼
-Data Validation
-   │
-   ▼
-Data Preprocessing
-   │
-   ▼
-Feature Engineering
-   │
-   ▼
-Train Multiple Models
-   │
-   ▼
-GridSearchCV
-   │
-   ▼
-MLflow Tracking
-   │
-   ▼
-Best Model Selection
-   │
-   ▼
-FastAPI REST API
-   │
-   ▼
-Docker
-   │
-   ▼
-Render Deployment
-   │
-   ▼
-Streamlit Frontend
+```bash
+uvicorn api.main:app --reload            # http://127.0.0.1:8000/docs
+# or
+docker build -t churn-api . && docker run -p 8000:8000 churn-api
 ```
 
----
+Example request:
 
-# 🤖 Models Trained
+```bash
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{
+  "gender": "Female", "SeniorCitizen": 0, "Partner": "Yes", "Dependents": "No",
+  "tenure": 1, "PhoneService": "No", "MultipleLines": "No phone service",
+  "InternetService": "Fiber optic", "OnlineSecurity": "No", "OnlineBackup": "No",
+  "DeviceProtection": "No", "TechSupport": "No", "StreamingTV": "No",
+  "StreamingMovies": "No", "Contract": "Month-to-month", "PaperlessBilling": "Yes",
+  "PaymentMethod": "Electronic check", "MonthlyCharges": 70.35, "TotalCharges": 70.35
+}'
+# → {"prediction": "Yes" | "No", "probability": <confidence of that prediction>}
+```
 
-- Logistic Regression
-- Random Forest
-- Gradient Boosting
-- XGBoost (Hyperparameter Tuned)
+### Run the UI
 
-Hyperparameter tuning was performed using **GridSearchCV**.
+```bash
+streamlit run streamlit_app.py
+```
 
----
+## Tests
 
-# 📊 Model Performance
+```bash
+python -m pytest
+```
 
-| Model | Accuracy | Precision | Recall | F1 Score | ROC-AUC |
-|--------|---------:|----------:|--------:|---------:|--------:|
-| Logistic Regression | 73.81% | 50.43% | **78.34%** | **61.36%** | 84.13% |
-| Random Forest | 79.99% | 65.65% | 51.60% | 57.78% | 83.85% |
-| Gradient Boosting | 80.62% | 67.35% | 52.41% | 58.95% | 84.34% |
-| XGBoost | **80.91%** | **67.92%** | 53.21% | 59.67% | **84.51%** |
+Covers config loading, model artifact loading and output validity, and API integration (`/health`, valid predictions, 422 on invalid input).
 
----
+## Monitoring
 
-# 📈 Experiment Tracking
+`monitoring/drift_monitor.py` compares a sample against the training data with Evidently's `DataDriftPreset`. It currently **simulates** drift (a 25% increase in `MonthlyCharges`) to demonstrate detection; swap in real production inputs to use it live.
 
-MLflow was used for:
+## Project structure
 
-- Experiment Tracking
-- Parameter Logging
-- Metric Logging
-- Model Artifact Management
-
----
-
-# 🌐 REST API
-
-FastAPI provides REST endpoints for real-time customer churn prediction.
-
-### Available Endpoints
-
-| Endpoint | Description |
-|----------|-------------|
-| `/` | Home |
-| `/health` | Health Check |
-| `/docs` | Swagger Documentation |
-| `/predict` | Customer Churn Prediction |
-
----
-
-# 🐳 Docker
-
-The application is containerized using Docker for consistent deployment across different environments.
-
----
-
-# 📦 Data Versioning
-
-DVC is used to version datasets and ensure reproducible machine learning experiments.
-
----
-
-# 🔄 CI/CD
-
-GitHub Actions automatically:
-
-- Installs dependencies
-- Runs Unit Tests
-- Validates the project on every push and pull request
-
----
-
-# 📉 Data Drift Monitoring
-
-Evidently AI is used to monitor feature drift and generate automated drift reports for incoming data.
-
----
-
-# 🚀 Deployment
-
-Frontend deployed using **Streamlit Community Cloud**
-
-Backend API deployed using **Render**
-
----
-
-# 🧪 Unit Testing
-
-Implemented unit tests for:
-
-- Configuration Loading
-- Data Ingestion
-- Model Artifact Validation
-
----
-
-# 🔮 Future Improvements
-
-- MLflow Model Registry
-- Automated Retraining Pipeline
-- Kubernetes Deployment
-- Monitoring Dashboard
-- Feature Store Integration
-- Authentication & User Management
-
----
-
-# 👩‍💻 Author
-
-**Neha Chaudhary**
-
-Electrical Engineering Undergraduate
-
-Machine Learning • Deep Learning • MLOps • Generative AI
-
----
-
-⭐ If you found this project helpful, consider giving it a star!
+```
+api/            FastAPI app, Pydantic schema, predictor
+config/         config.yaml (paths, split settings)
+data/           raw (DVC) and model artifacts
+monitoring/     Evidently drift detection
+src/            ingestion, preprocessing, training, logging
+tests/          pytest suite
+pipeline.py     end-to-end training entry point
+```

@@ -1,7 +1,7 @@
-from fastapi import FastAPI , HTTPException
+from fastapi import FastAPI, HTTPException
 from api.schemas import CustomerData
 from api.predictor import predict_customer
-import traceback
+from src.logger import logger
 
 app = FastAPI(
     title="Customer Churn Prediction API",
@@ -25,7 +25,7 @@ def predict(customer: CustomerData):
         result = predict_customer(customer.model_dump())
         return result
     except Exception as e:
-        print(traceback.format_exc())   # Shows full traceback in Render logs
+        logger.exception("Prediction failed")
         raise HTTPException(status_code=500, detail=str(e))
     
 if __name__ == "__main__":

@@ -7,6 +7,9 @@ joblib
 mlflow
 fastapi
 uvicorn
+pydantic>=2
+httpx
 pytest
 streamlit
 requests
+evidently>=0.7
